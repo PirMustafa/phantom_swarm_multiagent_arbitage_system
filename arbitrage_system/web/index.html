@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ArbitrageHunter — eBay to Amazon Product Research</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+
+<!-- ========== SIDEBAR ========== -->
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-icon"><i class="fas fa-crosshairs"></i></div>
+        <span class="brand-text">ArbitrageHunter</span>
+    </div>
+    <nav class="sidebar-nav">
+        <div class="nav-section">
+            <span class="nav-label">MAIN</span>
+            <a href="#" class="nav-item active" data-view="dashboard"><i class="fas fa-chart-line"></i><span>Dashboard</span></a>
+            <a href="#" class="nav-item" data-view="analyzer"><i class="fas fa-search-dollar"></i><span>Product Analyzer</span></a>
+            <a href="#" class="nav-item" data-view="scanner"><i class="fas fa-satellite-dish"></i><span>Category Scanner</span><span class="nav-badge">AI</span></a>
+        </div>
+        <div class="nav-section">
+            <span class="nav-label">DATA</span>
+            <a href="#" class="nav-item" data-view="candidates"><i class="fas fa-list-check"></i><span>Candidates</span><span class="nav-count" id="navCandidateCount"></span></a>
+            <a href="#" class="nav-item" data-view="history"><i class="fas fa-clock-rotate-left"></i><span>Run History</span></a>
+            <a href="#" class="nav-item" data-view="how-it-works"><i class="fas fa-book-open"></i><span>How It Works</span></a>
+        </div>
+        <div class="nav-section">
+            <span class="nav-label">SYSTEM</span>
+            <a href="#" class="nav-item" data-view="settings"><i class="fas fa-gear"></i><span>Settings</span></a>
+        </div>
+    </nav>
+    <div class="sidebar-footer">
+        <div class="health-indicator" id="systemHealth">
+            <span class="health-dot"></span><span>Connecting...</span>
+        </div>
+    </div>
+</aside>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<!-- ========== MOBILE HEADER ========== -->
+<header class="mobile-header">
+    <button class="menu-toggle" id="menuToggle"><i class="fas fa-bars"></i></button>
+    <div class="brand-icon-sm"><i class="fas fa-crosshairs"></i></div>
+    <span>ArbitrageHunter</span>
+</header>
+
+<!-- ========== MAIN ========== -->
+<main class="main-content">
+
+    <!-- Top Bar -->
+    <div class="topbar">
+        <div class="topbar-left">
+            <h1 class="page-title" id="pageTitle">Dashboard</h1>
+            <span class="page-subtitle" id="pageSubtitle">Overview of your arbitrage operations</span>
+        </div>
+        <div class="topbar-right">
+            <select id="globalMarketplace" class="select-modern">
+                <option value="US">🇺🇸 US</option>
+                <option value="UK">🇬🇧 UK</option>
+                <option value="DE">🇩🇪 DE</option>
+                <option value="FR">🇫🇷 FR</option>
+                <option value="IT">🇮🇹 IT</option>
+            </select>
+            <button class="btn-icon" id="refreshBtn" title="Refresh"><i class="fas fa-sync-alt"></i></button>
+        </div>
+    </div>
+
+    <!-- ==================== DASHBOARD ==================== -->
+    <div class="view active" id="view-dashboard">
+        <div class="kpi-grid">
+            <div class="kpi-card"><div class="kpi-icon blue"><i class="fas fa-boxes-stacked"></i></div><div class="kpi-content"><span class="kpi-value" id="kpiTotal">0</span><span class="kpi-label">Total Candidates</span></div></div>
+            <div class="kpi-card"><div class="kpi-icon green"><i class="fas fa-check-circle"></i></div><div class="kpi-content"><span class="kpi-value" id="kpiApproved">0</span><span class="kpi-label">Approved</span></div></div>
+            <div class="kpi-card"><div class="kpi-icon purple"><i class="fas fa-dollar-sign"></i></div><div class="kpi-content"><span class="kpi-value" id="kpiProfit">$0</span><span class="kpi-label">Profit Potential</span></div></div>
+            <div class="kpi-card"><div class="kpi-icon orange"><i class="fas fa-chart-pie"></i></div><div class="kpi-content"><span class="kpi-value" id="kpiROI">0%</span><span class="kpi-label">Avg ROI</span></div></div>
+        </div>
+        <div class="charts-row">
+            <div class="chart-card wide">
+                <div class="card-header"><h3>Opportunities Over Time</h3></div>
+                <div class="chart-container"><canvas id="revenueChart"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <div class="card-header"><h3>Categories Scanned</h3></div>
+                <div class="chart-container chart-sm"><canvas id="categoryChart"></canvas></div>
+            </div>
+        </div>
+        <div class="table-card">
+            <div class="card-header">
+                <h3>Recent Candidates</h3>
+                <a href="#" class="link-action" data-view="candidates">View All <i class="fas fa-arrow-right"></i></a>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead><tr><th>Product</th><th>eBay</th><th>Amazon</th><th>Margin</th><th>ROI</th><th>STR%</th><th>Risk</th><th>Status</th></tr></thead>
+                    <tbody id="dashboardCandidatesBody">
+                        <tr><td colspan="8"><div class="empty-state"><i class="fas fa-inbox"></i><p>Run a scan to discover opportunities</p></div></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== ANALYZER ==================== -->
+    <div class="view" id="view-analyzer">
+        <div class="analyzer-card">
+            <div class="search-header">
+                <h2><i class="fas fa-search-dollar"></i> Product Analyzer</h2>
+                <p>Enter any product name to get a full analysis — we scrape eBay &amp; Amazon in real-time.</p>
+            </div>
+            <div class="search-bar">
+                <div class="search-input-wrap"><i class="fas fa-search"></i><input type="text" id="analyzerInput" placeholder="e.g. 'Wireless Bluetooth Earbuds'" autocomplete="off"></div>
+                <select id="analyzerMarketplace" class="select-modern"><option value="US">US</option><option value="UK">UK</option><option value="DE">DE</option></select>
+                <button class="btn-primary btn-lg" id="analyzeBtn"><i class="fas fa-bolt"></i> Analyze</button>
+            </div>
+        </div>
+
+        <!-- Loading -->
+        <div class="loading-card" id="analyzerLoading" style="display:none">
+            <div class="spinner-ring"></div>
+            <h3>Analyzing Product...</h3>
+            <p id="loadingStep">Launching browser</p>
+            <div class="loading-steps">
+                <div class="ls" id="ls1"><i class="fas fa-circle-notch fa-spin"></i> Scraping eBay sold + active listings</div>
+                <div class="ls" id="ls2"><i class="fas fa-clock"></i> Searching Amazon for price match</div>
+                <div class="ls" id="ls3"><i class="fas fa-clock"></i> Calculating competition &amp; liquidity</div>
+                <div class="ls" id="ls4"><i class="fas fa-clock"></i> Generating recommendation</div>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div id="analyzerResults" style="display:none">
+            <!-- Verdict -->
+            <div class="verdict-banner">
+                <div class="verdict-left">
+                    <span class="verdict-badge" id="verdictBadge">--</span>
+                    <div><h3 id="verdictProduct">--</h3><p id="verdictReason">--</p></div>
+                </div>
+                <div class="score-circle-wrap">
+                    <div class="score-circle"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" class="score-bg"/><circle cx="50" cy="50" r="45" class="score-fill" id="scoreArc"/></svg><span class="score-val" id="compositeScore">0</span></div>
+                    <span class="score-label">Composite</span>
+                </div>
+            </div>
+
+            <!-- Marketplace Comparison -->
+            <div class="mp-comparison" id="mpComparison" style="display:none">
+                <div class="mp-comparison-header"><h3><i class="fas fa-balance-scale"></i> Price Comparison</h3><span class="margin-pill" id="marginPill">--</span></div>
+                <div class="mp-grid">
+                    <div class="mp-box ebay-box">
+                        <div class="mp-box-top"><i class="fas fa-store" style="color:#e53238"></i><span>eBay (Sell)</span></div>
+                        <div class="mp-big-price" id="mpEbayPrice">--</div>
+                        <div class="mp-mini-stats">
+                            <div><span>Sold (30d)</span><strong id="mpEbaySold">--</strong></div>
+                            <div><span>Active</span><strong id="mpEbayActive">--</strong></div>
+                            <div><span>STR</span><strong id="mpEbayStr">--</strong></div>
+                            <div><span>Success</span><strong id="mpEbaySuccess">--</strong></div>
+                        </div>
+                        <a id="mpEbayLink" href="#" target="_blank" class="mp-ext-link"><i class="fas fa-external-link-alt"></i> View on eBay</a>
+                    </div>
+                    <div class="mp-arrow"><i class="fas fa-arrow-right"></i><span>Buy → Sell</span></div>
+                    <div class="mp-box amazon-box">
+                        <div class="mp-box-top"><i class="fab fa-amazon" style="color:#ff9900"></i><span>Amazon (Buy)</span></div>
+                        <div class="mp-big-price" id="mpAmazonPrice">--</div>
+                        <div class="mp-mini-stats">
+                            <div><span>Rating</span><strong id="mpAmazonRating">--</strong></div>
+                            <div><span>Reviews</span><strong id="mpAmazonReviews">--</strong></div>
+                            <div><span>ASIN</span><strong id="mpAmazonAsin">--</strong></div>
+                        </div>
+                        <a id="mpAmazonLink" href="#" target="_blank" class="mp-ext-link"><i class="fas fa-external-link-alt"></i> View on Amazon</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Score Bars -->
+            <div class="metrics-grid">
+                <div class="metric-card"><div class="metric-head"><i class="fas fa-fire text-orange"></i><span>Demand</span></div><div class="metric-bar-wrap"><div class="metric-bar bar-demand" id="demandBar"></div></div><span class="metric-num" id="demandVal">0</span></div>
+                <div class="metric-card"><div class="metric-head"><i class="fas fa-sack-dollar text-green"></i><span>Profit</span></div><div class="metric-bar-wrap"><div class="metric-bar bar-profit" id="profitBar"></div></div><span class="metric-num" id="profitVal">0</span></div>
+                <div class="metric-card"><div class="metric-head"><i class="fas fa-hashtag text-purple"></i><span>Social</span></div><div class="metric-bar-wrap"><div class="metric-bar bar-social" id="socialBar"></div></div><span class="metric-num" id="socialVal">0</span></div>
+                <div class="metric-card"><div class="metric-head"><i class="fas fa-star text-yellow"></i><span>Quality</span></div><div class="metric-bar-wrap"><div class="metric-bar bar-quality" id="qualityBar"></div></div><span class="metric-num" id="qualityVal">0</span></div>
+            </div>
+
+            <!-- Detail Cards -->
+            <div class="detail-grid">
+                <div class="detail-card"><div class="detail-head"><h4><i class="fas fa-users"></i> Competition</h4><span class="detail-badge" id="compBadge">--</span></div><div class="detail-rows"><div class="dr"><span>Saturation</span><strong id="compSat">--</strong></div><div class="dr"><span>Active Sellers</span><strong id="compSellers">--</strong></div><div class="dr"><span>Assessment</span><strong id="compReason" class="text-sm">--</strong></div></div></div>
+                <div class="detail-card"><div class="detail-head"><h4><i class="fas fa-water"></i> Liquidity</h4><span class="detail-badge" id="liqBadge">--</span></div><div class="detail-rows"><div class="dr"><span>Score</span><strong id="liqScore">--</strong></div><div class="dr"><span>Days to Sell</span><strong id="liqDays">--</strong></div><div class="dr"><span>Turnover</span><strong id="liqTurn">--</strong></div></div></div>
+                <div class="detail-card"><div class="detail-head"><h4><i class="fas fa-shield-halved"></i> Sustainability</h4><span class="detail-badge" id="sustBadge">--</span></div><div class="detail-rows"><div class="dr"><span>Score</span><strong id="sustScore">--</strong></div><div class="dr"><span>Verdict</span><strong id="sustVerdict">--</strong></div><div class="dr"><span>Warnings</span><strong id="sustWarn" class="text-sm">None</strong></div></div></div>
+                <div class="detail-card"><div class="detail-head"><h4><i class="fas fa-award"></i> Signals</h4></div><div class="detail-rows signals-area"><div class="signal-badge hidden-gem" id="sigGem" style="display:none"><i class="fas fa-gem"></i><div><strong>Hidden Gem</strong><small>Low comp + high demand</small></div></div><div class="signal-badge fast-cash" id="sigCash" style="display:none"><i class="fas fa-bolt"></i><div><strong>Fast Cash</strong><small id="sigCashAmt">--</small></div></div><div class="signal-none" id="sigNone"><i class="fas fa-minus-circle"></i><span>No special signals</span></div></div></div>
+            </div>
+        </div>
+
+        <div class="error-card" id="analyzerError" style="display:none"><i class="fas fa-exclamation-triangle"></i><h3>Analysis Failed</h3><p id="analyzerErrorMsg">--</p><button class="btn-primary" onclick="document.getElementById('analyzerError').style.display='none'">Dismiss</button></div>
+    </div>
+
+    <!-- ==================== SCANNER ==================== -->
+    <div class="view" id="view-scanner">
+        <div class="analyzer-card">
+            <div class="search-header">
+                <h2><i class="fas fa-satellite-dish"></i> AI Category Scanner</h2>
+                <p>Scans eBay for high-demand products, then finds cheaper Amazon sources. Results are saved to your database.</p>
+            </div>
+            <div class="search-bar">
+                <div class="search-input-wrap"><i class="fas fa-layer-group"></i><input type="text" id="scannerInput" placeholder="Enter category (e.g. 'kitchen gadgets')"></div>
+                <select id="scannerMarketplace" class="select-modern"><option value="US">US</option><option value="UK">UK</option><option value="DE">DE</option></select>
+                <button class="btn-primary btn-lg" id="scanBtn"><i class="fas fa-play"></i> Start Scan</button>
+            </div>
+        </div>
+
+        <!-- Pipeline -->
+        <div class="pipeline" id="scanPipeline" style="display:none">
+            <div class="pipe-step active" id="pipe1"><div class="pipe-icon"><i class="fas fa-binoculars"></i></div><div><strong>Scout Agent</strong><small>Scanning eBay</small></div><div class="pipe-status"><div class="mini-spinner"></div></div></div>
+            <div class="pipe-conn"></div>
+            <div class="pipe-step" id="pipe2"><div class="pipe-icon"><i class="fab fa-amazon"></i></div><div><strong>Amazon Matcher</strong><small>Finding matches</small></div><div class="pipe-status">Pending</div></div>
+            <div class="pipe-conn"></div>
+            <div class="pipe-step" id="pipe3"><div class="pipe-icon"><i class="fas fa-database"></i></div><div><strong>Persist</strong><small>Saving to DB</small></div><div class="pipe-status">Pending</div></div>
+        </div>
+
+        <!-- Scan Results -->
+        <div id="scanResults" style="display:none">
+            <div class="table-card">
+                <div class="card-header">
+                    <h3>Scan Results <span class="result-count" id="scanCount"></span></h3>
+                    <div class="card-actions"><button class="btn-outline btn-sm" id="exportCsvBtn"><i class="fas fa-download"></i> CSV</button></div>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead><tr>
+                            <th>Product</th>
+                            <th>eBay Price</th>
+                            <th>Amazon Price</th>
+                            <th>Margin</th>
+                            <th>ROI</th>
+                            <th>STR%</th>
+                            <th>Risk</th>
+                            <th>Links</th>
+                            <th>Actions</th>
+                        </tr></thead>
+                        <tbody id="scanResultsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== CANDIDATES ==================== -->
+    <div class="view" id="view-candidates">
+        <div class="table-card">
+            <div class="card-header">
+                <h3>All Candidates</h3>
+                <div class="filter-pills">
+                    <button class="pill active" data-filter="all">All</button>
+                    <button class="pill" data-filter="pending">Pending</button>
+                    <button class="pill" data-filter="Approved">Approved</button>
+                    <button class="pill" data-filter="Rejected">Rejected</button>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead><tr>
+                        <th>Product</th>
+                        <th>eBay</th>
+                        <th>Amazon</th>
+                        <th>Margin</th>
+                        <th>ROI</th>
+                        <th>STR%</th>
+                        <th>Risk</th>
+                        <th>Links</th>
+                        <th>Decision</th>
+                        <th>Actions</th>
+                    </tr></thead>
+                    <tbody id="candidatesBody">
+                        <tr><td colspan="10"><div class="empty-state"><i class="fas fa-inbox"></i><p>No candidates yet. Run a scan first.</p></div></td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="table-footer">
+                <span id="candidateInfo">--</span>
+                <div class="pagination" id="candidatePagination"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== HISTORY ==================== -->
+    <div class="view" id="view-history">
+        <div class="table-card">
+            <div class="card-header"><h3>Scan History</h3></div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead><tr><th>Run ID</th><th>Category</th><th>Marketplace</th><th>Found</th><th>Approved</th><th>Rejected</th><th>Status</th><th>Date</th></tr></thead>
+                    <tbody id="historyBody">
+                        <tr><td colspan="8"><div class="empty-state"><i class="fas fa-clock-rotate-left"></i><p>No scans yet</p></div></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== HOW IT WORKS ==================== -->
+    <div class="view" id="view-how-it-works">
+        <div class="how-card">
+            <div class="how-header">
+                <h2><i class="fas fa-book-open"></i> How ArbitrageHunter Works</h2>
+                <p>Complete transparency into our analysis pipeline. Every score is backed by real marketplace data.</p>
+            </div>
+            <div class="pipeline-explain" id="pipelineExplain">
+                <div class="loading-card"><div class="spinner-ring"></div><p>Loading...</p></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SETTINGS ==================== -->
+    <div class="view" id="view-settings">
+        <div class="settings-grid">
+            <div class="settings-card">
+                <h3><i class="fas fa-sliders"></i> Filter Thresholds</h3>
+                <div class="settings-group">
+                    <div class="s-row"><label>Min STR% (Sell-Through Rate)</label><input type="number" class="input-modern" id="sMinSTR" value="300"><small>Products below this are marked risky</small></div>
+                    <div class="s-row"><label>Min Success%</label><input type="number" class="input-modern" id="sMinSuccess" value="50"></div>
+                    <div class="s-row"><label>Min Price Advantage %</label><input type="number" class="input-modern" id="sMinAdvantage" value="30"></div>
+                </div>
+            </div>
+            <div class="settings-card">
+                <h3><i class="fas fa-server"></i> Browser &amp; System</h3>
+                <div class="settings-group">
+                    <div class="s-row"><label>Browser Pool Size</label><input type="number" class="input-modern" id="sPoolSize" value="1"></div>
+                    <div class="s-row toggle-row"><label>Headless Mode</label><label class="toggle"><input type="checkbox" checked id="sHeadless"><span class="toggle-slider"></span></label></div>
+                    <div class="s-row"><label>Default Marketplace</label><select class="select-modern" id="sDefaultMP"><option value="US">US</option><option value="UK">UK</option><option value="DE">DE</option></select></div>
+                </div>
+            </div>
+            <div class="settings-card full-width">
+                <h3><i class="fas fa-key"></i> API Keys <small class="text-muted">(optional — enables official API access)</small></h3>
+                <div class="settings-group horizontal">
+                    <div class="s-row"><label>eBay Browse API</label><input type="password" class="input-modern" id="sEbayKey" placeholder="Optional"></div>
+                    <div class="s-row"><label>Amazon PA-API</label><input type="password" class="input-modern" id="sAmazonKey" placeholder="Optional"></div>
+                    <div class="s-row"><label>Serper API (Google)</label><input type="password" class="input-modern" id="sSerperKey" placeholder="Optional"></div>
+                </div>
+                <button class="btn-primary" id="saveSettingsBtn" style="margin-top:16px"><i class="fas fa-save"></i> Save Settings</button>
+                <span class="save-confirm" id="saveConfirm" style="display:none"><i class="fas fa-check"></i> Saved!</span>
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<div class="toast-container" id="toastContainer"></div>
+<script src="/static/js/app.js"></script>
+</body>
+</html>
